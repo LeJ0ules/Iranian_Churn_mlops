@@ -8,7 +8,7 @@ TARGET = "Churn"
 
 def parse_args():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--raw", default="data/Customer__Churn.csv")
+    parser.add_argument("--raw", default="data/Customer Churn.csv")
     parser.add_argument("--out", default="data/churn_clean.csv")
     return parser.parse_args()
 
