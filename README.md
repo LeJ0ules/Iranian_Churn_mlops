@@ -1,18 +1,8 @@
 # Iranian Churn MLOps
 
+**Membres et rôles** — [Noms et rôles de chaque membre à compléter]<br>
 **Vidéo** — [Lien de la vidéo à compléter]<br>
 [Code GitHub](https://github.com/LeJ0ules/Iranian_Churn_mlops) · [MLflow sur DagsHub](https://dagshub.com/LeJ0ules/Iranian_Churn_mlops.mlflow)
-
-## Membres du groupe et répartition du travail
-
-| Membre | Responsabilités | Contribution |
-|---|---|---|
-| Julio LEMOS GIL | Étapes 1 et 2 | Il a mis en place le socle du projet, adapté les scripts à Iranian Churn et comparé les réglages des modèles dans MLflow. |
-| Abdoullah MUJEEBUR RAHAMAN | Étape 3 et README | Il a adapté et testé le DAG Airflow à trois tâches, puis documenté le pipeline et ses résultats dans le README. |
-| Matisse MARCHAND | Étape 4, slide et gestion | Il prend en charge la validation du mécanisme champion/challenger, la préparation de la slide de contribution et la gestion du dépôt/rendu. |
-| Dimitri LEROUX | Bonus et vidéo | Il prend en charge les bonus éventuels et la préparation de la vidéo de présentation. |
-
-Cette répartition reste à confirmer collectivement.
 
 ## Objectifs et données
 
@@ -42,7 +32,7 @@ Le rappel mesure la part des départs détectés. Il privilégie la réduction d
 
 Les deux exécutions réelles ont terminé avec les trois tâches en succès. Airflow transmet le `run_id` exact via XCom. Chaque challenger a obtenu le même rappel que le champion préexistant. L’alias `champion` de `churn-model` est donc resté sur la **version 1**, sans création de version.
 
-## Reproduire
+## Reproduire sur la machine pilote
 
 Copier `.env.example` vers `.env` et renseigner localement les variables MLflow du groupe. Télécharger le [CSV UCI officiel](https://archive.ics.uci.edu/dataset/563/iranian%2Bchurn%2Bdataset), puis le placer sous `data/customer_churn.csv`.
 
@@ -55,11 +45,17 @@ docker compose up -d --no-build
 
 Ouvrir [Airflow](http://localhost:8080/dags/churn_pipeline), activer le DAG si nécessaire et le déclencher avec `raw_file=data/customer_churn.csv`. Coordonner les lancements avec l’équipe car ils écrivent dans MLflow.
 
+## Bonus 2 et 3
+
+- **Streamlit** : `python -m streamlit run app.py` (installer `requirements-streamlit.txt`). L'application résout l'alias `champion` de `churn-model`, affiche sa version et prédit sur un échantillon du CSV local.
+- **Airflow** : le formulaire Déclencher propose `model` (`rf` par défaut, `logreg` en alternative). Le run sélectionné est transmis par XCom et comparé selon le recall, sans modifier la règle de promotion.
+- Validation sur la machine pilote et captures des deux bonus à réaliser : voir [GUIDE_BONUS.md](GUIDE_BONUS.md).
+
 ## Difficultés et limites
 
 Le DAG crédit a été adapté aux chemins et aux trois tâches du churn. La sélection du dernier run pouvait récupérer le modèle d’un autre entraînement. XCom relie la comparaison au run exact. Les **121 lignes du test identiques à des lignes d’entraînement** peuvent rendre les performances optimistes.
 
 ## Captures
 
-**Airflow** 
-**MLflow**
+**Airflow** — [Graphe](captures/01_airflow_graph.png) · [Journal du run 1](captures/02_airflow_log_1.png) · [Journal du run 2](captures/03_airflow_log_2.png) · [Formulaire](captures/04_airflow_trigger.png)<br>
+**MLflow** — [Expérience churn](captures/05_mlflow_experiment.png) · [Comparaison](captures/06_mlflow_compare.png) · [Champion](captures/07_mlflow_champion.png)

@@ -3,3 +3,4 @@ logs/
 data/*.csv
 __pycache__/
 /docs/
+.venv/

@@ -1,4 +1,4 @@
-"""Orchestration des trois tâches Iranian Churn du niveau 1."""
+"""Orchestration Iranian Churn avec sélection du modèle au déclenchement."""
 
 import re
 
@@ -28,6 +28,12 @@ def extract_run_id(output):
             minLength=1,
             description="Chemin du CSV Iranian Churn dans le conteneur Airflow.",
         ),
+        "model": Param(
+            "rf",
+            type="string",
+            enum=["logreg", "rf"],
+            description="Algorithme : logreg (régression logistique) ou rf (Random Forest).",
+        ),
     },
 )
 def churn_pipeline():
@@ -45,8 +51,10 @@ def churn_pipeline():
         task_id="train",
         bash_command=(
             f"python -u scripts/train.py --data {CLEAN} "
-            "--model rf --class_weight balanced --test_size 0.3 --n_estimators 100 --max_depth 8"
+            '--model "$MODEL" --class_weight balanced --test_size 0.3 --n_estimators 100 --max_depth 8'
         ),
+        env={"MODEL": "{{ params.model }}"},
+        append_env=True,
         cwd=BASE,
         output_processor=extract_run_id,
         do_xcom_push=True,
