@@ -1,12 +1,19 @@
-"""Orchestration Iranian Churn avec sélection du modèle au déclenchement."""
+"""Orchestration Iranian Churn : préparer -> contrôler la dérive -> entraîner -> enregistrer si meilleur.
+
+Le modèle est choisi au déclenchement (bonus 3). S'il n'y a pas de dérive par rapport aux
+données du dernier entraînement, train et register_if_better sont sautés (bonus 1).
+"""
 
 import re
+import sys
 
 from airflow.providers.standard.operators.bash import BashOperator
-from airflow.sdk import Param, dag
+from airflow.sdk import Param, dag, task
 
 BASE = "/opt/airflow"
+sys.path.insert(0, f"{BASE}/scripts")  # pour importer check_drift depuis la tâche Python
 CLEAN = "data/churn_clean.csv"
+REFERENCE = "data/reference.csv"  # données du dernier entraînement, écrites par register_if_better
 
 
 def extract_run_id(output):
@@ -34,6 +41,12 @@ def extract_run_id(output):
             enum=["logreg", "rf"],
             description="Algorithme : logreg (régression logistique) ou rf (Random Forest).",
         ),
+        "drift_threshold": Param(
+            0.2,
+            type="number",
+            minimum=0,
+            description="Seuil de dérive (en écarts-types) au-delà duquel on réentraîne.",
+        ),
     },
 )
 def churn_pipeline():
@@ -46,6 +59,13 @@ def churn_pipeline():
         do_xcom_push=False,
         skip_on_exit_code=None,
     )
+
+    # Monitoring : renvoie False s'il n'y a pas de dérive -> les tâches suivantes sont sautées
+    @task.short_circuit
+    def check_drift(params=None):
+        from check_drift import check_drift as compute
+
+        return compute(f"{BASE}/{CLEAN}", f"{BASE}/{REFERENCE}", float(params["drift_threshold"]))
 
     train = BashOperator(
         task_id="train",
@@ -65,7 +85,7 @@ def churn_pipeline():
         task_id="register_if_better",
         bash_command=(
             f"python -u scripts/register_if_better.py --data {CLEAN} "
-            '--run-id "$CHALLENGER_RUN_ID" --no-ref'
+            f'--run-id "$CHALLENGER_RUN_ID" --ref {REFERENCE}'
         ),
         env={"CHALLENGER_RUN_ID": "{{ ti.xcom_pull(task_ids='train') }}"},
         append_env=True,
@@ -74,7 +94,7 @@ def churn_pipeline():
         skip_on_exit_code=None,
     )
 
-    prepare >> train >> register
+    prepare >> check_drift() >> train >> register
 
 
 churn_pipeline()

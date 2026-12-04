@@ -43,7 +43,7 @@ class BonusTests(unittest.TestCase):
         self.assertIn('env={"MODEL": "{{ params.model }}"}', source)
         self.assertIn('--model "$MODEL"', source)
         self.assertIn("ti.xcom_pull(task_ids='train')", source)
-        self.assertIn("prepare >> train >> register", source)
+        self.assertIn("prepare >> check_drift() >> train >> register", source)
 
 
 if __name__ == "__main__":
