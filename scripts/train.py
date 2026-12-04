@@ -66,7 +66,7 @@ def main():
     mlflow.set_experiment(EXPERIMENT)
     run_name = f"{args.model}-{args.class_weight}"
 
-    with mlflow.start_run(run_name=run_name):
+    with mlflow.start_run(run_name=run_name) as run:
         mlflow.log_params(vars(args))
 
         model = build_model(args)
@@ -82,7 +82,7 @@ def main():
 
         for k, v in metrics.items():
             print(f"{k:>10} : {v:.3f}")
-        print("Run :", mlflow.active_run().info.run_id)
+    print("Run :", run.info.run_id)
 
 
 if __name__ == "__main__":

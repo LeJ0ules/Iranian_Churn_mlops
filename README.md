@@ -1,9 +1,55 @@
-# TP 3 – MLflow dans Airflow (entraînement continu + monitoring)
+# Iranian Churn MLOps
 
-1. Copier `.env.example` en `.env` et remplir les 3 variables MLflow (les mêmes qu'au TP 2).
-2. Copier `default_of_credit_card_clients.csv` (TP 2) dans `data/`.
-3. `docker compose up airflow-init` puis `docker compose up -d --build`
-4. Interface Airflow : http://localhost:8080 (airflow / airflow), DAG `credit_pipeline`.
+**Membres et rôles** — [Noms et rôles de chaque membre à compléter]<br>
+**Vidéo** — [Lien de la vidéo à compléter]<br>
+[Code GitHub](https://github.com/LeJ0ules/Iranian_Churn_mlops) · [MLflow sur DagsHub](https://dagshub.com/LeJ0ules/Iranian_Churn_mlops.mlflow)
 
-Pipeline : prepare_data -> check_drift -> train -> register_if_better
-Lots de démonstration : `docker compose exec airflow-worker python scripts/simulate_batch.py --mode normal` (ou `--mode crise`)
+## Objectifs et données
+
+**Métier** — Repérer les clients susceptibles de quitter l’opérateur pour cibler les actions de fidélisation.<br>
+**Technique** — Orchestrer un entraînement reproductible et promouvoir un modèle seulement s’il améliore le rappel du champion.
+
+Le [jeu officiel Iranian Churn d’UCI](https://doi.org/10.24432/C5JW3Z) contient **3 150 clients et 14 colonnes**. La cible `Churn` compte **495 cas positifs (15,71 %)**.
+
+```mermaid
+flowchart LR
+    P[prepare_data] --> T[train] --> R[register_if_better]
+```
+
+Airflow enchaîne les tâches. MLflow trace les paramètres, les métriques et les modèles. DagsHub héberge l’expérience `churn` et le registre partagé.
+
+## Résultats
+
+| Modèle | Recall | Précision | F1 | Accuracy | AUC |
+|---|---:|---:|---:|---:|---:|
+| Random Forest équilibré | 95,95 % | 66,98 % | 78,89 % | 91,96 % | 98,00 % |
+| Régression logistique équilibrée | 87,84 % | 48,87 % | 62,80 % | 83,70 % | 92,83 % |
+| Régression logistique non pondérée | 41,89 % | 76,54 % | 54,15 % | 88,89 % | 92,65 % |
+
+Le rappel mesure la part des départs détectés. Il privilégie la réduction des faux négatifs, qui représentent des occasions de fidélisation manquées. La précision renseigne sur les contacts inutiles.
+
+**Réglage de démonstration** — Random Forest, `class_weight=balanced`, `n_estimators=100`, `max_depth=8`, `test_size=0.3` stratifié et `random_state=42`. Sa confirmation définitive revient au groupe.
+
+Les deux exécutions réelles ont terminé avec les trois tâches en succès. Airflow transmet le `run_id` exact via XCom. Chaque challenger a obtenu le même rappel que le champion préexistant. L’alias `champion` de `churn-model` est donc resté sur la **version 1**, sans création de version.
+
+## Reproduire sur la machine pilote
+
+Copier `.env.example` vers `.env` et renseigner localement les variables MLflow du groupe. Télécharger le [CSV UCI officiel](https://archive.ics.uci.edu/dataset/563/iranian%2Bchurn%2Bdataset), puis le placer sous `data/customer_churn.csv`.
+
+```powershell
+docker compose config --quiet
+docker compose build airflow-worker
+docker compose up --no-build airflow-init
+docker compose up -d --no-build
+```
+
+Ouvrir [Airflow](http://localhost:8080/dags/churn_pipeline), activer le DAG si nécessaire et le déclencher avec `raw_file=data/customer_churn.csv`. Coordonner les lancements avec l’équipe car ils écrivent dans MLflow.
+
+## Difficultés et limites
+
+Le DAG crédit a été adapté aux chemins et aux trois tâches du churn. La sélection du dernier run pouvait récupérer le modèle d’un autre entraînement. XCom relie la comparaison au run exact. Les **121 lignes du test identiques à des lignes d’entraînement** peuvent rendre les performances optimistes.
+
+## Captures
+
+**Airflow** — [Graphe](captures/01_airflow_graph.png) · [Journal du run 1](captures/02_airflow_log_1.png) · [Journal du run 2](captures/03_airflow_log_2.png) · [Formulaire](captures/04_airflow_trigger.png)<br>
+**MLflow** — [Expérience churn](captures/05_mlflow_experiment.png) · [Comparaison](captures/06_mlflow_compare.png) · [Champion](captures/07_mlflow_champion.png)
