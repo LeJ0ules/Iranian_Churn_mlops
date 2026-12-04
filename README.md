@@ -61,5 +61,5 @@ Le DAG crédit a été adapté aux chemins et aux trois tâches du churn. La sé
 
 ## Captures
 
-**Airflow** — [Graphe](captures/01_airflow_graph.png) · [Journal du run 1](captures/02_airflow_log_1.png) · [Journal du run 2](captures/03_airflow_log_2.png) · [Formulaire](captures/04_airflow_trigger.png)<br>
-**MLflow** — [Expérience churn](captures/05_mlflow_experiment.png) · [Comparaison](captures/06_mlflow_compare.png) · [Champion](captures/07_mlflow_champion.png)
+**Airflow** 
+**MLflow**
