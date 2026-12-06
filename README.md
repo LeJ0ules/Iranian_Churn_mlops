@@ -1,6 +1,6 @@
 # Iranian Churn MLOps
 
-**Vidéo** — [Lien de la vidéo à compléter]<br>
+**Vidéo** — https://drive.google.com/file/d/1fB-wdH8_RXLAS5xP-10WCsI6cBm11S-p/view?usp=sharing<br>
 [Code GitHub](https://github.com/LeJ0ules/Iranian_Churn_mlops) · [MLflow sur DagsHub](https://dagshub.com/LeJ0ules/Iranian_Churn_mlops.mlflow)
 
 ## Membres et rôles
